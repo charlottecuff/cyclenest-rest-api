@@ -36,7 +36,8 @@ public class OrchestratorResource {
     @GET
     @Produces(javax.ws.rs.core.MediaType.APPLICATION_XML)
     public String getXml() {
-        return "<orchestrator><status>running</status></orchestrator>";
+        //TODO return proper representation object
+        throw new UnsupportedOperationException();
     }
 
     /**
