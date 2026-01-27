@@ -6,46 +6,65 @@ package Orchestrator;
 
 import javax.ws.rs.core.Context;
 import javax.ws.rs.core.UriInfo;
+import javax.annotation.processing.Generated;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.GET;
-import javax.ws.rs.Produces;
+import javax.ws.rs.POST;
 import javax.ws.rs.PUT;
 import javax.ws.rs.Path;
+import javax.ws.rs.PathParam;
+import javax.ws.rs.QueryParam;
+import javax.ws.rs.Produces;
+import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.Response;
+import java.util.List;
 
 /**
- * REST Web Service
- *
- * @author charlotte
+ * REST API Orchestrator for CycleNest
+ * Implements requirements for A.1: Search, Request, and Cancel rental items
  */
-@Path("Orchestrator")
+@Path("orchestrator")
 public class OrchestratorResource {
 
     @Context
     private UriInfo context;
 
-    /**
-     * Creates a new instance of Orchestrator
-     */
     public OrchestratorResource() {
     }
 
-    /**
-     * Retrieves representation of an instance of Orchestrator.Orchestrator
-     * @return an instance of java.lang.String
-     */
+    //testing the endpoint
     @GET
-    @Produces(javax.ws.rs.core.MediaType.APPLICATION_XML)
-    public String getXml() {
-        //TODO return proper representation object
-        throw new UnsupportedOperationException();
+    @Produces(MediaType.TEXT_PLAIN)
+    public String hello() {
+        return "Hello from CycleNest Orchestrator!";
     }
-
-    /**
-     * PUT method for updating or creating an instance of Orchestrator
-     * @param content representation for the resource
-     */
-    @PUT
-    @Consumes(javax.ws.rs.core.MediaType.APPLICATION_XML)
-    public void putXml(String content) {
+    
+    // Endpoint to get all rental items
+    @GET
+    @Path("/items")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getAllItems() {
+        try {
+             // Get database instance
+            Database db = Database.getInstance();
+            
+            // Get all items from database
+            List<Item> items = db.getAllItems();
+            
+            // Return items as JSON
+            return Response.ok(items).build();
+        }catch (Exception e) {
+            e.printStackTrace();
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity("{\"error\":\"" + e.getMessage() + "\"}")
+                    .build();
+        }
+   
     }
+    
+    
+    
+    
+    
+    
 }
