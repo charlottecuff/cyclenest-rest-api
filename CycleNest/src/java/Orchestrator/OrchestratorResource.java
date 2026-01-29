@@ -4,67 +4,257 @@
  */
 package Orchestrator;
 
-import javax.ws.rs.core.Context;
-import javax.ws.rs.core.UriInfo;
-import javax.annotation.processing.Generated;
-import javax.ws.rs.Consumes;
-import javax.ws.rs.GET;
-import javax.ws.rs.POST;
-import javax.ws.rs.PUT;
-import javax.ws.rs.Path;
-import javax.ws.rs.PathParam;
-import javax.ws.rs.QueryParam;
-import javax.ws.rs.Produces;
-import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.Response;
+import javax.ws.rs.*;
+import javax.ws.rs.core.*;
 import java.util.List;
 
 /**
- * REST API Orchestrator for CycleNest
- * Implements requirements for A.1: Search, Request, and Cancel rental items
+ * REST Web Service for CycleNest
+ * Part A.1: REST Service Implementation
  */
-@Path("orchestrator")
+@Path("Orchestrator")
 public class OrchestratorResource {
 
-    @Context
-    private UriInfo context;
+    private Database database;
 
     public OrchestratorResource() {
+        System.out.println("🔧 OrchestratorResource constructor called");
+        try {
+            this.database = Database.getInstance();
+            System.out.println("Database instance retrieved successfully");
+        } catch (Exception e) {
+            System.err.println(" ERROR in constructor: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
-    //testing the endpoint
+    /**
+     * GET all available items
+     * Coursework Requirement A.1: Search for available items
+     */
     @GET
-    @Produces(MediaType.TEXT_PLAIN)
-    public String hello() {
-        return "Hello from CycleNest Orchestrator!";
-    }
-    
-    // Endpoint to get all rental items
-    @GET
-    @Path("/items")
+    @Path("items")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getAllItems() {
+        System.out.println("\n========================================");
+        System.out.println(" API CALL: GET /api/Orchestrator/items");
+        System.out.println("========================================");
+        
         try {
-             // Get database instance
-            Database db = Database.getInstance();
+            if (database == null) {
+                System.err.println("Database is NULL!");
+                return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                        .entity("{\"error\":\"Database not initialized\"}")
+                        .build();
+            }
             
-            // Get all items from database
-            List<Item> items = db.getAllItems();
+            System.out.println("Calling database.getAllItems()...");
+            List<Item> items = database.getAllItems();
             
-            // Return items as JSON
-            return Response.ok(items).build();
-        }catch (Exception e) {
+            System.out.println(" Retrieved " + items.size() + " items from database");
+            
+            if (items.isEmpty()) {
+                System.out.println("Warning: No items found");
+            } else {
+                System.out.println("Sample item: " + items.get(0).getName());
+            }
+            
+            System.out.println("Returning Response.ok()...");
+            Response response = Response.ok(items).build();
+            System.out.println("Response created successfully");
+            System.out.println("========================================\n");
+            
+            return response;
+            
+        } catch (Exception e) {
+            System.err.println("ERROR in getAllItems():");
+            System.err.println("   Message: " + e.getMessage());
+            System.err.println("   Type: " + e.getClass().getName());
             e.printStackTrace();
+            System.err.println("========================================\n");
+            
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity("{\"error\":\"" + e.getMessage() + "\", \"type\":\"" + e.getClass().getSimpleName() + "\"}")
+                    .build();
+        }
+    }
+
+    /**
+     * GET items with filters
+     * Coursework Requirement A.1: Filter by at least one criterion
+     */
+    @GET
+    @Path("items/search")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response searchItems(
+            @QueryParam("category") String category,
+            @QueryParam("maxPrice") Double maxPrice,
+            @QueryParam("location") String location) {
+        
+        System.out.println("\n========================================");
+        System.out.println("API CALL: GET /api/Orchestrator/items/search");
+        System.out.println("   category: " + category);
+        System.out.println("   maxPrice: " + maxPrice);
+        System.out.println("   location: " + location);
+        System.out.println("========================================");
+        
+        try {
+            if (database == null) {
+                System.err.println("✗ Database is NULL!");
+                return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                        .entity("{\"error\":\"Database not initialized\"}")
+                        .build();
+            }
+            
+            List<Item> items = database.getItemsByFilter(category, maxPrice, location);
+            System.out.println(" Retrieved " + items.size() + " filtered items");
+            System.out.println("========================================\n");
+            
+            return Response.ok(items).build();
+            
+        } catch (Exception e) {
+            System.err.println(" ERROR in searchItems():");
+            System.err.println("   Message: " + e.getMessage());
+            e.printStackTrace();
+            System.err.println("========================================\n");
+            
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                     .entity("{\"error\":\"" + e.getMessage() + "\"}")
                     .build();
         }
-   
     }
-    
-    
-    
-    
-    
-    
+
+    /**
+     * GET single item by ID
+     */
+    @GET
+    @Path("items/{id}")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getItem(@PathParam("id") String id) {
+        System.out.println("\n========================================");
+        System.out.println("API CALL: GET /api/Orchestrator/items/" + id);
+        System.out.println("========================================");
+        
+        try {
+            if (database == null) {
+                System.err.println("Database is NULL!");
+                return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                        .entity("{\"error\":\"Database not initialized\"}")
+                        .build();
+            }
+            
+            Item item = database.getItemById(id);
+            
+            if (item == null) {
+                System.out.println(" Item not found: " + id);
+                System.out.println("========================================\n");
+                return Response.status(Response.Status.NOT_FOUND)
+                        .entity("{\"error\":\"Item not found\"}")
+                        .build();
+            }
+            
+            System.out.println(" Item found: " + item.getName());
+            System.out.println("========================================\n");
+            return Response.ok(item).build();
+            
+        } catch (Exception e) {
+            System.err.println("ERROR in getItem():");
+            System.err.println("   Message: " + e.getMessage());
+            e.printStackTrace();
+            System.err.println("========================================\n");
+            
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity("{\"error\":\"" + e.getMessage() + "\"}")
+                    .build();
+        }
+    }
+
+    /**
+     * POST request to rent an item
+     * Coursework Requirement A.1: Request an item (creates request with "pending" status)
+     */
+    @POST
+    @Path("items/{id}/request")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response requestItem(@PathParam("id") String id) {
+        System.out.println("\n========================================");
+        System.out.println(" API CALL: POST /api/Orchestrator/items/" + id + "/request");
+        System.out.println("========================================");
+        
+        try {
+            if (database == null) {
+                System.err.println("Database is NULL!");
+                return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                        .entity("{\"error\":\"Database not initialized\"}")
+                        .build();
+            }
+            
+            boolean success = database.requestRentItem(id);
+            
+            if (success) {
+                System.out.println(" Item requested successfully: " + id);
+                System.out.println("========================================\n");
+                return Response.ok("{\"message\":\"Item requested successfully\"}").build();
+            } else {
+                System.out.println(" Item not available: " + id);
+                System.out.println("========================================\n");
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity("{\"error\":\"Item not available\"}")
+                        .build();
+            }
+        } catch (Exception e) {
+            System.err.println("ERROR in requestItem():");
+            System.err.println("   Message: " + e.getMessage());
+            e.printStackTrace();
+            System.err.println("========================================\n");
+            
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity("{\"error\":\"" + e.getMessage() + "\"}")
+                    .build();
+        }
+    }
+
+    /**
+     * DELETE/POST to cancel a request
+     * Coursework Requirement A.1: Cancel a request (updates status to "cancelled")
+     */
+    @POST
+    @Path("items/{id}/cancel")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response cancelRequest(@PathParam("id") String id) {
+        System.out.println("\n========================================");
+        System.out.println("API CALL: POST /api/Orchestrator/items/" + id + "/cancel");
+        System.out.println("========================================");
+        
+        try {
+            if (database == null) {
+                System.err.println("✗ Database is NULL!");
+                return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                        .entity("{\"error\":\"Database not initialized\"}")
+                        .build();
+            }
+            
+            boolean success = database.cancelItem(id);
+            if (success) {
+                System.out.println(" Request cancelled successfully: " + id);
+                System.out.println("========================================\n");
+                return Response.ok("{\"message\":\"Request cancelled successfully\"}").build();
+            } else {
+                System.out.println("Item not found: " + id);
+                System.out.println("========================================\n");
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity("{\"error\":\"Item not found\"}")
+                        .build();
+            }
+        } catch (Exception e) {
+            System.err.println(" ERROR in cancelRequest():");
+            System.err.println("   Message: " + e.getMessage());
+            e.printStackTrace();
+            System.err.println("========================================\n");
+            
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity("{\"error\":\"" + e.getMessage() + "\"}")
+                    .build();
+        }
+    }
 }
