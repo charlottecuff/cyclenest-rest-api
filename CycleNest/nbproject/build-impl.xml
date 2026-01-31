@@ -985,18 +985,82 @@ exists or setup the property manually. For example like this:
     <target depends="init" if="dist.ear.dir" name="library-inclusion-in-manifest">
         <copyfiles files="${libs.restapi.classpath}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
         <copyfiles files="${libs.restlib.classpath}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
-        <copyfiles files="${file.reference.jackson-annotations-2.20.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
-        <copyfiles files="${file.reference.jackson-core-2.20.0.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
-        <copyfiles files="${file.reference.jackson-databind-2.20.0.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.reactor-core-3.6.11.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.bson-5.3.0.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.bson-record-codec-5.3.0.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.mongodb-driver-core-5.3.0.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.mongodb-driver-sync-5.3.0.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.reactor-netty-http-1.1.25.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.reactor-netty-core-1.1.25.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.netty-all-4.1.115.Final.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.reactive-streams-1.0.4.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.slf4j-api-2.0.16.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.jackson-databind-2.18.2.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.jackson-core-2.18.2.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.jackson-annotations-2.18.2.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.slf4j-simple-2.0.16.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.jackson-datatype-jsr310-2.18.2.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.jackson-jaxrs-base-2.15.2.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.jackson-jaxrs-json-provider-2.15.2.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.jackson-module-jaxb-annotations-2.15.2.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.jakarta.activation-2.0.1.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.jakarta.activation-api-2.1.0.jar}" iftldtodir="${build.web.dir}/WEB-INF" todir="${dist.ear.dir}/lib"/>
+        <copyfiles files="${file.reference.azure-core-http-netty-1.13.10.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.netty-buffer-4.1.104.Final.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.netty-codec-4.1.104.Final.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.netty-common-4.1.104.Final.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.netty-handler-4.1.104.Final.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.netty-transport-4.1.104.Final.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.netty-transport-native-unix-common-4.1.104.Final.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.reactive-streams-1.0.4.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.reactor-core-3.6.0.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.reactor-netty-core-1.1.13.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.reactor-netty-http-1.1.13.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.jackson-annotations-2.16.0.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.jackson-core-2.16.0.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.slf4j-api-2.0.9.jar}" todir="${build.web.dir}//"/>
+        <copyfiles files="${file.reference.slf4j-simple-2.0.9.jar}" todir="${build.web.dir}//"/>
         <mkdir dir="${build.web.dir}/META-INF"/>
         <manifest file="${build.web.dir}/META-INF/MANIFEST.MF" mode="update"/>
     </target>
     <target depends="init" name="library-inclusion-in-archive" unless="dist.ear.dir">
         <copyfiles files="${libs.restapi.classpath}" todir="${build.web.dir}/WEB-INF/lib"/>
         <copyfiles files="${libs.restlib.classpath}" todir="${build.web.dir}/WEB-INF/lib"/>
-        <copyfiles files="${file.reference.jackson-annotations-2.20.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
-        <copyfiles files="${file.reference.jackson-core-2.20.0.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
-        <copyfiles files="${file.reference.jackson-databind-2.20.0.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.reactor-core-3.6.11.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.bson-5.3.0.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.bson-record-codec-5.3.0.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.mongodb-driver-core-5.3.0.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.mongodb-driver-sync-5.3.0.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.reactor-netty-http-1.1.25.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.reactor-netty-core-1.1.25.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.netty-all-4.1.115.Final.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.reactive-streams-1.0.4.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.slf4j-api-2.0.16.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.jackson-databind-2.18.2.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.jackson-core-2.18.2.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.jackson-annotations-2.18.2.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.slf4j-simple-2.0.16.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.jackson-datatype-jsr310-2.18.2.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.jackson-jaxrs-base-2.15.2.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.jackson-jaxrs-json-provider-2.15.2.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.jackson-module-jaxb-annotations-2.15.2.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.jakarta.activation-2.0.1.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <copyfiles files="${file.reference.jakarta.activation-api-2.1.0.jar}" todir="${build.web.dir}/WEB-INF/lib"/>
+        <!--<copyfiles files="${file.reference.azure-core-http-netty-1.13.10.jar}" todir="${build.web.dir}//"/>-->
+        <!--<copyfiles files="${file.reference.netty-buffer-4.1.104.Final.jar}" todir="${build.web.dir}//"/>-->
+        <!--<copyfiles files="${file.reference.netty-codec-4.1.104.Final.jar}" todir="${build.web.dir}//"/>-->
+        <!--<copyfiles files="${file.reference.netty-common-4.1.104.Final.jar}" todir="${build.web.dir}//"/>-->
+        <!--<copyfiles files="${file.reference.netty-handler-4.1.104.Final.jar}" todir="${build.web.dir}//"/>-->
+        <!--<copyfiles files="${file.reference.netty-transport-4.1.104.Final.jar}" todir="${build.web.dir}//"/>-->
+        <!--<copyfiles files="${file.reference.netty-transport-native-unix-common-4.1.104.Final.jar}" todir="${build.web.dir}//"/>-->
+        <copyfiles files="${file.reference.reactive-streams-1.0.4.jar}" todir="${build.web.dir}//"/>
+        <!--<copyfiles files="${file.reference.reactor-core-3.6.0.jar}" todir="${build.web.dir}//"/>-->
+        <!--<copyfiles files="${file.reference.reactor-netty-core-1.1.13.jar}" todir="${build.web.dir}//"/>-->
+        <!--<copyfiles files="${file.reference.reactor-netty-http-1.1.13.jar}" todir="${build.web.dir}//"/>-->
+        <!--<copyfiles files="${file.reference.jackson-annotations-2.16.0.jar}" todir="${build.web.dir}//"/>-->
+        <!--<copyfiles files="${file.reference.jackson-core-2.16.0.jar}" todir="${build.web.dir}//"/>-->
+        <!--<copyfiles files="${file.reference.slf4j-api-2.0.9.jar}" todir="${build.web.dir}//"/>-->
+        <copyfiles files="${file.reference.slf4j-simple-2.0.9.jar}" todir="${build.web.dir}//"/>
     </target>
     <target depends="init" if="dist.ear.dir" name="-clean-webinf-lib">
         <delete dir="${build.web.dir}/WEB-INF/lib"/>

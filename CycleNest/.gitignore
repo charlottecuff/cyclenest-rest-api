@@ -1,0 +1,17 @@
+# Environment variables
+.env
+
+# NetBeans
+nbproject/private/
+build/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# Mac
+.DS_Store
+
+# IDE
+*.iml
+.idea/
