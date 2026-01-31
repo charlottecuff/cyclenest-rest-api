@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- I got Copilot to quickly build me a front end so I could debug and test my work effectively, 
+as I wanted to save time, and am not getting marked on the front end design -->
 <html>
     <head>
         <title>CycleNest - Item Rental</title>
@@ -184,7 +186,7 @@
     </head>
     <body>
         <div class="container">
-            <h1>Rent Items</h1>
+            <h1> Rent Items</h1>
             
             <div class="search-bar">
                 <input type="text" id="searchInput" placeholder="Search by name or location...">
@@ -197,135 +199,94 @@
                 </select>
                 <select id="conditionFilter">
                     <option value="">All Conditions</option>
-                    <option value="PERFECT">Perfect</option>
-                    <option value="GOOD">Good</option>
-                    <option value="USED">Used</option>
-                    <option value="POOR">Poor</option>
+                    <option value="Perfect">Perfect</option>
+                    <option value="Good">Good</option>
+                    <option value="Excellent">Excellent</option>
+                    <option value="New">New</option>
                 </select>
                 <button onclick="searchItems()">Search</button>
                 <button onclick="clearFilters()">Clear</button>
+                <button onclick="showNearbyItems()">Near Me</button>
             </div>
             
+            <div id="error" class="error" style="display: none;"></div>
+            
             <div id="itemsContainer">
-                <div class="loading">Loading items...</div>
+                <div class="loading" id="loading">Loading items...</div>
+                <div class="items-grid" id="items-grid" style="display: none;"></div>
             </div>
         </div>
         
         <script>
+            const API_BASE = 'http://localhost:8080/CycleNest/api/Orchestrator';
             let allItems = [];
             
-            // Fetch items from API when page loads
-            window.addEventListener('DOMContentLoaded', () => {
-                fetchItems();
-            });
-            
+            // Fetch all items from API
             async function fetchItems() {
+                showLoading(true);
+                hideError();
+                
                 try {
-                    const response = await fetch('/CycleNest/api/Orchestrator/items');
+                    console.log('Fetching items from:', API_BASE + '/items');
+                    const response = await fetch(API_BASE + '/items');
                     
                     if (!response.ok) {
-                        throw new Error('Failed to fetch items');
+                        throw new Error(`HTTP error! status: ${response.status}`);
                     }
                     
-                    allItems = await response.json();
-                    displayItems(allItems);
+                    const items = await response.json();
+                    console.log('Fetched items:', items);
+                    allItems = items;
+                    displayItems(items);
                     
                 } catch (error) {
-                    console.error('Error:', error);
-                    document.getElementById('itemsContainer').innerHTML = `
-                        <div class="error">
-                            <strong>Error loading items:</strong><br>
-                            ${error.message}<br>
-                            <small>Make sure your REST API is running at /CycleNest/api/Orchestrator/items</small>
-                        </div>
-                    `;
+                    console.error('Error fetching items:', error);
+                    showError('Failed to load items: ' + error.message);
+                } finally {
+                    showLoading(false);
                 }
             }
             
-            function displayItems(items) {
-                const container = document.getElementById('itemsContainer');
-                
-                if (items.length === 0) {
-                    container.innerHTML = '<div class="no-items">No items found matching your criteria</div>';
-                    return;
-                }
-                
-                container.innerHTML = '<div class="items-grid">' + 
-                    items.map(item => createItemCard(item)).join('') + 
-                    '</div>';
-            }
-            
-            function createItemCard(item) {
-                const availabilityClass = item.availability ? 'available' : 'unavailable';
-                const availabilityText = item.availability ? 'Available' : 'Not Available';
-                
-                return `
-                    <div class="item-card">
-                        <h3>${item.name}</h3>
-                        <div class="price">£${item.dailyRate}/day</div>
-                        
-                        <div class="item-info">
-                            <span><strong>Location:</strong></span>
-                            <span>${item.locationPostcode}</span>
-                        </div>
-                        
-                        <div class="item-info">
-                            <span><strong>Condition:</strong></span>
-                            <span>${item.condition}</span>
-                        </div>
-                        
-                        <div class="item-info">
-                            <span><strong>Category:</strong></span>
-                            <span>${item.category}</span>
-                        </div>
-                        
-                        <span class="status-badge ${availabilityClass}">${availabilityText}</span>
-                        
-                        <button class="request-btn" 
-                                onclick="requestItem(${item.itemID})"
-                                ${!item.availability ? 'disabled' : ''}>
-                            ${item.availability ? 'Request Item' : 'Unavailable'}
-                        </button>
-                    </div>
-                `;
-            }
-            
+            // Search items with filters
             function searchItems() {
-                const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+                const searchText = document.getElementById('searchInput').value.toLowerCase();
                 const priceFilter = document.getElementById('priceFilter').value;
                 const conditionFilter = document.getElementById('conditionFilter').value;
                 
                 let filtered = allItems;
                 
-                // Text search
-                if (searchTerm) {
+                // Filter by search text
+                if (searchText) {
                     filtered = filtered.filter(item => 
-                        item.name.toLowerCase().includes(searchTerm) ||
-                        item.locationPostcode.toLowerCase().includes(searchTerm) ||
-                        item.description.toLowerCase().includes(searchTerm)
+                        item.name.toLowerCase().includes(searchText) ||
+                        (item.location && item.location.toLowerCase().includes(searchText)) ||
+                        (item.postcode && item.postcode.toLowerCase().includes(searchText))
                     );
                 }
                 
-                // Price filter
+                // Filter by price
                 if (priceFilter) {
-                    filtered = filtered.filter(item => {
-                        const price = item.dailyRate;
-                        if (priceFilter === '0-20') return price <= 20;
-                        if (priceFilter === '20-50') return price > 20 && price <= 50;
-                        if (priceFilter === '50-100') return price > 50 && price <= 100;
-                        if (priceFilter === '100+') return price > 100;
-                        return true;
-                    });
+                    if (priceFilter === '100+') {
+                        filtered = filtered.filter(item => item.dailyRate >= 100);
+                    } else {
+                        const [min, max] = priceFilter.split('-').map(Number);
+                        filtered = filtered.filter(item => 
+                            item.dailyRate >= min && item.dailyRate < max
+                        );
+                    }
                 }
                 
-                // Condition filter
+                // Filter by condition
                 if (conditionFilter) {
-                    filtered = filtered.filter(item => item.condition === conditionFilter);
+                    filtered = filtered.filter(item => 
+                        item.condition === conditionFilter
+                    );
                 }
                 
                 displayItems(filtered);
             }
             
+            // Clear all filters
             function clearFilters() {
                 document.getElementById('searchInput').value = '';
                 document.getElementById('priceFilter').value = '';
@@ -333,33 +294,145 @@
                 displayItems(allItems);
             }
             
+            // Show items near user location
+            async function showNearbyItems() {
+                showLoading(true);
+                hideError();
+                
+                if (!navigator.geolocation) {
+                    showError('Geolocation is not supported by your browser');
+                    showLoading(false);
+                    return;
+                }
+                
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        const maxDistance = 100;
+                        
+                        try {
+                            const url = `${API_BASE}/items/nearby?lat=${lat}&lon=${lon}&maxDistance=${maxDistance}`;
+                            console.log('Fetching nearby items:', url);
+                            
+                            const response = await fetch(url);
+                            
+                            if (!response.ok) {
+                                throw new Error(`HTTP error! status: ${response.status}`);
+                            }
+                            
+                            const items = await response.json();
+                            console.log('Nearby items:', items);
+                            displayItems(items, true);
+                            
+                        } catch (error) {
+                            console.error('Error:', error);
+                            showError('Failed to get nearby items: ' + error.message);
+                        } finally {
+                            showLoading(false);
+                        }
+                    },
+                    (error) => {
+                        console.error('Geolocation error:', error);
+                        showError('Failed to get your location: ' + error.message);
+                        showLoading(false);
+                    }
+                );
+            }
+            
+            // Display items in grid
+            function displayItems(items, showDistance = false) {
+                const grid = document.getElementById('items-grid');
+                
+                if (!items || items.length === 0) {
+                    grid.innerHTML = '<div class="no-items">No items found</div>';
+                    grid.style.display = 'block';
+                    return;
+                }
+                
+                grid.innerHTML = items.map(item => `
+                    <div class="item-card">
+                        <h3>${item.name}</h3>
+                        <div class="item-info">
+                            <span><strong>Category:</strong></span>
+                            <span>${item.category || 'N/A'}</span>
+                        </div>
+                        <div class="item-info">
+                            <span><strong>Location:</strong></span>
+                            <span>${item.postcode || item.location || 'N/A'}</span>
+                        </div>
+                        ${showDistance && item.distance ? `
+                        <div class="item-info">
+                            <span><strong>Distance:</strong></span>
+                            <span>${item.distance.toFixed(1)} km (${Math.round(item.duration)} min)</span>
+                        </div>
+                        ` : ''}
+                        <div class="price">£${item.dailyRate}/day</div>
+                        <div class="item-info">
+                            <span><strong>Condition:</strong></span>
+                            <span>${item.condition || 'N/A'}</span>
+                        </div>
+                        <p style="color: #666; margin: 10px 0;">${item.description || ''}</p>
+                        <span class="status-badge ${item.available ? 'available' : 'unavailable'}">
+                            ${item.available ? 'Available' : 'Unavailable'}
+                        </span>
+                        ${item.available ? `
+                        <button class="request-btn" onclick="requestItem('${item._id}')">
+                            Request Rental
+                        </button>
+                        ` : ''}
+                    </div>
+                `).join('');
+                
+                grid.style.display = 'grid';
+            }
+            
+            // Request item rental
             async function requestItem(itemId) {
+                if (!confirm('Request this item for rental?')) return;
+                
                 try {
-                    const response = await fetch('/CycleNest/api/Orchestrator/request', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            itemID: itemId,
-                            userID: 1, // You can make this dynamic later
-                            status: 'PENDING'
-                        })
+                    const response = await fetch(`${API_BASE}/items/${itemId}/request`, {
+                        method: 'POST'
                     });
                     
-                    if (response.ok) {
-                        alert('Request submitted successfully!');
-                        // Refresh items to update availability
-                        fetchItems();
-                    } else {
-                        alert('Failed to submit request. Please try again.');
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
                     }
+                    
+                    const result = await response.json();
+                    alert('Success: ' + result.message);
+                    fetchItems(); // Refresh list
                     
                 } catch (error) {
                     console.error('Error:', error);
-                    alert('Error submitting request: ' + error.message);
+                    showError('Failed to request item: ' + error.message);
                 }
             }
+            
+            // Show/hide loading indicator
+            function showLoading(show) {
+                document.getElementById('loading').style.display = show ? 'block' : 'none';
+                document.getElementById('items-grid').style.display = show ? 'none' : 'grid';
+            }
+            
+            // Show error message
+            function showError(message) {
+                const errorDiv = document.getElementById('error');
+                errorDiv.textContent = 'Error: ' + message;
+                errorDiv.style.display = 'block';
+            }
+            
+            // Hide error message
+            function hideError() {
+                document.getElementById('error').style.display = 'none';
+            }
+            
+            // Load items when page loads
+            window.addEventListener('DOMContentLoaded', () => {
+                console.log('Page loaded, fetching items...');
+                fetchItems();
+            });
         </script>
     </body>
 </html>
