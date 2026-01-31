@@ -4,8 +4,10 @@
  */
 package Orchestrator;
 
+import Orchestrator.Item;
 import javax.ws.rs.*;
-import javax.ws.rs.core.*;
+import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.Response;
 import java.util.List;
 
 /**
@@ -14,18 +16,12 @@ import java.util.List;
  */
 @Path("Orchestrator")
 public class OrchestratorResource {
-
-    private Database database;
+    
+    private LocalDB database;
 
     public OrchestratorResource() {
-        System.out.println("🔧 OrchestratorResource constructor called");
-        try {
-            this.database = Database.getInstance();
-            System.out.println("Database instance retrieved successfully");
-        } catch (Exception e) {
-            System.err.println(" ERROR in constructor: " + e.getMessage());
-            e.printStackTrace();
-        }
+        System.out.println(" OrchestratorResource initialized");
+        this.database = LocalDB.getInstance();
     }
 
     /**
@@ -100,7 +96,7 @@ public class OrchestratorResource {
         
         try {
             if (database == null) {
-                System.err.println("✗ Database is NULL!");
+                System.err.println(" Database is NULL!");
                 return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                         .entity("{\"error\":\"Database not initialized\"}")
                         .build();
@@ -241,7 +237,7 @@ public class OrchestratorResource {
                 return Response.ok("{\"message\":\"Request cancelled successfully\"}").build();
             } else {
                 System.out.println("Item not found: " + id);
-                System.out.println("========================================\n");
+                System.out.println("========================================");
                 return Response.status(Response.Status.BAD_REQUEST)
                         .entity("{\"error\":\"Item not found\"}")
                         .build();
@@ -256,5 +252,14 @@ public class OrchestratorResource {
                     .entity("{\"error\":\"" + e.getMessage() + "\"}")
                     .build();
         }
+    }
+    
+    private String itemToJson(Item item) {
+        return String.format(
+            "{\"_id\":\"%s\",\"itemID\":%d,\"name\":\"%s\",\"category\":\"%s\"," +
+            "\"dailyRate\":%d,\"available\":%b,\"description\":\"%s\"}",
+            item.getId(), item.getItemID(), item.getName(), item.getCategory(),
+            item.getDailyRate(), item.getAvailability(), item.getDescription()
+        );
     }
 }
