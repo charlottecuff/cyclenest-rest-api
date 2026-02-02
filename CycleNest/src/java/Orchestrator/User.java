@@ -17,7 +17,7 @@ public class User {
     private String postcode;
     private double latitude;
     private double longitude;
-    private double location;
+    private String location;
     
     
     // Constructors
@@ -55,7 +55,7 @@ public class User {
     public double getLongitude() {
         return longitude;
     }
-    public double getLocation(){
+    public String getLocation(){
         return location;
     }
      
@@ -85,7 +85,7 @@ public class User {
     public void setLongitude(double longitude) {
         this.longitude = longitude;
     }
-    public void setLocation(double location){
+    public void setLocation(String location){
         this.location = location;
     }
     

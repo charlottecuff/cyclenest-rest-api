@@ -20,7 +20,7 @@ import java.util.List;
 @Path("Orchestrator")
 public class OrchestratorResource {
     
-    private LocalDB database;
+    private Database database;  // Changed from LocalDB to Database (MongoDB Atlas)
     private LocationService locationService;
 
     @Context
@@ -28,7 +28,7 @@ public class OrchestratorResource {
 
     public OrchestratorResource() {
         System.out.println("OrchestratorResource initialized");
-        this.database = LocalDB.getInstance();
+        this.database = Database.getInstance();  // Now uses MongoDB Atlas
         this.locationService = new LocationService();
     }
 
@@ -52,7 +52,7 @@ public class OrchestratorResource {
             }
             
             List<Item> items = database.getAllItems();
-            System.out.println("Retrieved " + items.size() + " items from database");
+            System.out.println("Retrieved " + items.size() + " items from MongoDB Atlas");
             System.out.println("========================================\n");
             
             return Response.ok(items).build();
