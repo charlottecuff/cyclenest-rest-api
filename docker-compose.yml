@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+# MongoDB Database
+  mongodb:
+    image: mongo:7.0
+    container_name: cyclenest-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: cyclenest
+    volumes:
+      - mongodb_data:/data/db
+      - ./init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    networks:
+      - cyclenest-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+   # RabbitMQ Message Broker
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: cyclenest-rabbitmq
+    ports:
+      - "5672:5672"   # AMQP protocol
+      - "15672:15672" # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+    networks:
+      - cyclenest-network
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 5s
+      retries: 5   
+
+  # REST API (Orchestrator)
+  api:
+    build:
+      context: ./CycleNest
+      dockerfile: Dockerfile
+    container_name: cyclenest-api
+    ports:
+      - "8080:8080"
+    environment:
+      - CONNECTION_STRING=mongodb://mongodb:27017
+      - MONGOCLIENT=cyclenest
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_USER=admin
+      - RABBITMQ_PASS=admin123
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - cyclenest-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/CycleNest/api/Orchestrator/items"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+
+volumes:
+  mongodb_data:
+    driver: local
+    name: cyclenest_mongodb_data
+
+networks:
+  cyclenest-network:
+    driver: bridge
+    name: cyclenest_network
