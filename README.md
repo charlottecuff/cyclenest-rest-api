@@ -9,6 +9,8 @@ High-stress conditions with increased concurrent users
 Long-duration operations to test system stability
 By simulating realistic and extreme usage patterns, the tests provided valuable insights into response times, throughput, error handling, and overall system resilience. The findings demonstrate both the strengths of the current implementation and opportunities for performance optimization.
 
+How i have optimised my system is by changing the get all items to just get near by items
+
 Based on industry best practices and performance analysis:
 
 **1. Implement Caching**
