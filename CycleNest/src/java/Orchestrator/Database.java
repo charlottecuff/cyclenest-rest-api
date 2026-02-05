@@ -23,17 +23,20 @@ public class Database {
     
     private static final String DATABASE_NAME = "COMP30231";
     private static final String COLLECTION_NAME = "Items";
+    
+    private MongoCollection<Document> collection;
      
     private static Database instance;
-    private static MongoClient mongoClient;
-    private static MongoDatabase database;
-    private static MongoCollection<Document> collection;
-
+    private MongoClient mongoClient;
+    private MongoDatabase database;
+    private RabbitMQLogger logger;
+    
     /* this is a private contstructor creating a singleton 
     
     */
     private Database(){
         System.out.println("Database instance created");
+        
         initializeClient();
     }
      
@@ -51,16 +54,15 @@ public class Database {
             mongoClient = MongoClients.create(CONNECTION_STRING);
             database = mongoClient.getDatabase(DATABASE_NAME);
             collection = database.getCollection(COLLECTION_NAME);
-            
             // Test connection
             database.runCommand(new Document("ping", 1));
-            System.out.println("✓ MongoDB Atlas connected successfully!");
+            System.out.println(" MongoDB Atlas connected successfully!");
             
             // Debug: Check what's in the database
             debugCheckData();
             
         } catch (Exception e) {
-            System.err.println("✗ MongoDB connection failed: " + e.getMessage());
+            System.err.println("MongoDB connection failed: " + e.getMessage());
             e.printStackTrace();
         }
     }
@@ -265,6 +267,46 @@ public class Database {
             System.err.println("Error cancelling request: " + e.getMessage());
             e.printStackTrace();
             return false;
+        }
+    }
+    
+    /**
+     * Get items within a geographical bounding box (OPTIMIZED) PART C
+     * A bounding box is a rectangular area defined by minimum and maximum latitude and 
+     * longitude coordinates. 
+     * It's used to filter 
+     * geographical data efficiently by creating a "box" around a point of interest, and for this intance it 
+     * helps to find items available for rent nearby.
+     */
+    public List<Item> getItemsInBoundingBox(
+            double minLat, double maxLat, 
+            double minLon, double maxLon) {
+        
+        try {
+            MongoCollection<Document> collection = database.getCollection("items");
+            
+            // Build filter for bounding box
+            Bson filter = Filters.and(
+                Filters.gte("latlatitude", minLat),
+                Filters.lte("latlatitude", maxLat),
+                Filters.gte("longitude", minLon),
+                Filters.lte("longitude", maxLon),
+                Filters.eq("availability", true)
+            );
+            
+            List<Item> items = new ArrayList<>();
+            for (Document doc : collection.find(filter)) {
+                items.add(documentToItem(doc));
+            }
+            
+            logger.logDatabaseOperation("GET_BOUNDING_BOX", 
+                "Retrieved " + items.size() + " items", true);
+            
+            return items;
+            
+        } catch (Exception e) {
+            logger.logError("getItemsInBoundingBox", e.getMessage());
+            return new ArrayList<>();
         }
     }
     
