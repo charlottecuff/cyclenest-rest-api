@@ -18,8 +18,9 @@ import java.util.List;
  */
 public class Database {
     
-    private static final String CONNECTION_STRING = 
-        "mongodb+srv://<username>:<password>@<cluster-host>/?retryWrites=true&w=majority&appName=COMP30231";
+    /* The connection string is read from the MONGODB_URI environment variable
+       so that database credentials are never stored in source code. */
+    private static final String CONNECTION_STRING = System.getenv("MONGODB_URI");
     
     private static final String DATABASE_NAME = "COMP30231";
     private static final String COLLECTION_NAME = "Items";

@@ -26,3 +26,9 @@ replay_pid*
 
 # binaries
 .DS_Store
+
+# Secrets and editor temp files
+.env
+.env.*
+~$*
+.DS_Store
