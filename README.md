@@ -1,116 +1,133 @@
-# COMP30231_CWk
+# CycleNest: Cloud-Based Java REST API
 
-**PART C JMeter testing:**
-This performance testing phase evaluated the reliability, stability, and responsiveness of the Java-based REST API using Apache JMeter. The objective was to assess API behavior under varying traffic conditions, including:
+A service-oriented bike and equipment rental API built in Java for the **Cloud Computing** module (COMP30231, BSc Mathematics and Computer Science, Nottingham Trent University, 2026). Users can list items, search them, find items near a location with real road distances, and request or cancel rentals.
 
-Functional validation of all endpoints
-Typical user load scenarios
-High-stress conditions with increased concurrent users
-Long-duration operations to test system stability
-By simulating realistic and extreme usage patterns, the tests provided valuable insights into response times, throughput, error handling, and overall system resilience. The findings demonstrate both the strengths of the current implementation and opportunities for performance optimization.
+> University coursework published as a portfolio piece. All code is my own work.
 
-How i have optimised my system is by changing the get all items to just get near by items
+---
 
-Based on industry best practices and performance analysis:
+## Architecture
 
-**1. Implement Caching**
-Cache OSRM API responses with 5-minute TTL (Time To Live)
-Expected improvement: 85% reduction in response time for nearby queries
-**2. Database Connection Pooling**
-Configure MongoDB connection pool size (min: 10, max: 50)
-Reduce connection overhead under high load
-**3. Asynchronous Logging**
-Move RabbitMQ logging to separate thread pool
-Prevent blocking main request thread
-**4. Parallel Processing**
-Execute OSRM API calls concurrently using thread pools
-Reduce overall calculation time for distance queries
-**5. Rate Limiting**
-Implement request throttling to prevent service degradation
-Return HTTP 429 (Too Many Requests) when capacity exceeded
-These optimizations would improve system resilience during unexpected traffic spikes, which are common during promotional periods or viral social media exposure.
+```
+            ┌───────────────────────────────┐
+  client ──▶│  CycleNest REST API (JAX-RS)  │──▶ OSRM routing API
+  (curl,    │  Orchestrator on Tomcat       │    (road distances and
+   JMeter)  └──────┬───────────────┬────────┘     travel times)
+                   │               │
+          ┌────────▼──────┐  ┌─────▼──────────┐
+          │ MongoDB Atlas │  │ RabbitMQ       │
+          │ (item data)   │  │ (async logging)│
+          └───────────────┘  └────────────────┘
+```
 
+| Component | Role |
+|---|---|
+| **REST API** (Java, JAX-RS, Tomcat) | Orchestrator exposing the item endpoints |
+| **MongoDB Atlas** | Cloud NoSQL storage for items (a local MongoDB container was used during development) |
+| **OSRM** | External routing service used to calculate distance and duration to nearby items |
+| **RabbitMQ** | Message queue for asynchronous logging |
+| **Docker / Docker Compose** | Containerises the API alongside MongoDB and RabbitMQ |
 
+## Endpoints
 
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/Orchestrator/items` | List all items |
+| GET | `/api/Orchestrator/items/{id}` | Get an item by ID |
+| GET | `/api/Orchestrator/items/search` | Search items |
+| GET | `/api/Orchestrator/items/nearby?lat=&lon=&maxDistance=` | Items within a distance, with road distance and travel time |
+| POST | `/api/Orchestrator/items/{id}/request` | Request an item |
+| POST | `/api/Orchestrator/items/{id}/cancel` | Cancel a request |
 
-CRUD OPERATIONS TEST:
-Initial functional testing validated that each endpoint operates correctly under normal conditions.
+Example:
+```bash
+curl "http://localhost:8080/CycleNest/api/Orchestrator/items/nearby?lat=53.4808&lon=-2.2426&maxDistance=50"
+```
+```json
+[{"item":{"itemID":1,"name":"Mountain Bike","category":"Bikes","postcode":"M1 1AA","dailyRate":25,"condition":"Good"},
+  "distanceKm":0.0,"durationMinutes":0.0,"distanceType":"driving"}]
+```
 
-@GET -all items
+---
 
-@GET - item search
-<img width="1700" height="810" alt="image" src="https://github.com/user-attachments/assets/08825ee9-bcf6-4556-b230-6283da794c34" />
+## Testing
 
-@GET - get item by ID
-curl http://localhost:8080/CycleNest/api/Orchestrator/items/i00001
-{"id":"1","itemID":1,"ownerID":123,"name":"Mountain Bike","category":"Bikes","postcode":"M1 1AA","latlatitude":53.4808,"longitude":-2.2426,"location":0.0,"dailyRate":25,"availability":false,"condition":"Good","description":"Perfect for trails and rough terrain","_id":null}%      
+### Functional testing
+Each endpoint was tested with curl under normal conditions to confirm correct responses.
 
-@GET - items nearby 
-charlotte@Charlottes-MacBook-Air-M4 ~ % curl "http://localhost:8080/CycleNest/api/Orchestrator/items/nearby?lat=53.4808&lon=-2.2426&maxDistance=50"
-[{"item":{"id":"1","itemID":1,"ownerID":123,"name":"Mountain Bike","category":"Bikes","postcode":"M1 1AA","latlatitude":53.4808,"longitude":-2.2426,"location":0.0,"dailyRate":25,"availability":false,"condition":"Good","description":"Perfect for trails and rough terrain","_id":null},"distanceKm":0.0,"durationMinutes":0.0,"distanceType":"driving"}]%           
+<img width="1700" height="810" alt="Item search test" src="https://github.com/user-attachments/assets/08825ee9-bcf6-4556-b230-6283da794c34" />
 
-@POST - request item
-charlotte@Charlottes-MacBook-Air-M4 ~ % curl -X POST http://localhost:8080/CycleNest/api/Orchestrator/items/i00001/request \
-  -H "Content-Type: application/json"
-{"message":"Item requested successfully"}%                                                                              charlotte@Charlottes-MacBook-Air-M4 ~ % 
+<img width="1696" height="814" alt="Request and cancel tests" src="https://github.com/user-attachments/assets/8733ca8f-f586-474f-be7c-764cee3e470f" />
 
-@POST - cancel item
-curl -X POST http://localhost:8080/CycleNest/api/Orchestrator/items/i00001/cancel \   
-  -H "Content-Type: application/json"
-{"message":"Request cancelled successfully"}%   
-charlotte@Charlottes-MacBook-Air-M4 ~ % 
-<img width="1696" height="814" alt="image" src="https://github.com/user-attachments/assets/8733ca8f-f586-474f-be7c-764cee3e470f" />
+### Performance testing with Apache JMeter
+I used JMeter to test the API's reliability, stability and responsiveness under:
+- functional validation of every endpoint
+- typical user load
+- high-stress conditions with increasing numbers of concurrent users
+- long-duration runs to test stability
 
-PERFORMANCE TESTING:
-I tested my system using a stress test and slowly increased the amount of user threads that where pulling and pushing requestion from the database and endpoints. From looking at my findings i found that the higher number of threads lead to a slower response time. Sometimes services can expirence an unexpected high volumes of users through popular demand and cause the service to timeout. 
-From carrying out research i have found so popular pratises that are used to reduce the chances of the service throttleing.
+As the number of concurrent threads increased, response times rose, showing where the service would start to struggle during an unexpected traffic spike.
 
-<img width="1816" height="792" alt="image" src="https://github.com/user-attachments/assets/43c18bae-147d-4d79-9f61-880ac09647b1" />
+<img width="1816" height="792" alt="JMeter stress test results" src="https://github.com/user-attachments/assets/43c18bae-147d-4d79-9f61-880ac09647b1" />
 
-**PART D:**
-containersation of my REST API:
-for part D i have decided to containerise my REST API, as they are foundation of mordern could deployments. They allow my system to contain all the beneficial packages and all its dependencies into a consistent, isolated environment, ensuring it runs identically across machines. This simplifies deployment, improves reproducibility, avoids dependency conflicts, and aligns with modern cloud-native development practices. For my coursework, it also makes the system easier to test, evaluate, and deploy using standard tools such as Docker. 
-Docker Compose Configuration
-The docker-compose.yml file orchestrates all three services:
+The test plan is in [`REST service stress test.jmx`](REST%20service%20stress%20test.jmx).
 
-MongoDB: Persistent data storage with volume mounting (this was my local DB i had running to start with before i could get my cloud one working)
-RabbitMQ: Message queue for asynchronous logging
-Tomcat: REST API server with dependency on MongoDB and RabbitMQ
-This ensures services start in the correct order and can communicate via Docker's internal network.
+### Optimisation
+**Implemented:** I replaced a "get all items" query with a **nearby-items query**, so the API only calculates routes for relevant items instead of every item in the database.
 
-key docker termial inputs:
-#builds and cleans my project
+**Recommended next steps,** based on research into industry practice:
+1. **Caching:** cache OSRM responses with a short time-to-live, since nearby queries often repeat
+2. **Connection pooling:** configure a MongoDB connection pool to reduce connection overhead under load
+3. **Asynchronous logging:** move RabbitMQ logging onto a separate thread pool so it never blocks requests
+4. **Parallel processing:** make OSRM calls concurrently with a thread pool
+5. **Rate limiting:** throttle requests and return HTTP 429 when capacity is exceeded
+
+---
+
+## Running with Docker
+
+The Docker Compose file starts the API (Tomcat), MongoDB and RabbitMQ on one network, in the right order.
+
+```bash
+# set the database connection string (never commit this)
+export MONGODB_URI="mongodb+srv://<username>:<password>@<cluster-host>/?retryWrites=true&w=majority"
+
+# build the project
 ant clean && ant dist
-# stops and removes the old REST service
-docker stop cyclenest-tomcat && docker rm cyclenest-tomcat
-# builds the latest veriosn of the docker-compose.yaml
+
+# build and run the API container
 docker build -t cyclenest:latest .
-# runs the tomcat server
-docker run -d --name cyclenest-tomcat -p 8080:8080 cyclenest:latest
-# runs the logs
+docker run -d --name cyclenest-tomcat -p 8080:8080 -e MONGODB_URI cyclenest:latest
 docker logs -f cyclenest-tomcat
+```
 
-**Future Improvements**
+---
 
-1. Security Enhancements
-While the current implementation focuses on functionality, production deployment would require:
+## Security
 
- Ways to improve the security of the service would be to incrorate: 
+### Secret found and removed
+Before publishing this repository, I reviewed the code and its full Git history and found that an earlier version **hardcoded the MongoDB Atlas connection string, including the database password**. I:
+1. **rotated the credentials** in MongoDB Atlas, so the old password no longer works
+2. **rewrote the Git history** to remove the secret from every commit, and deleted a stale branch that still contained it
+3. **changed the code to read the connection string from the `MONGODB_URI` environment variable**, and added `.env` files to `.gitignore`
 
-- HTTPS/TLS encryption for all API communications
-- Input validation and sanitization to prevent SQL/NoSQL injection
-- Rate limiting per user/API key to prevent abuse
+The lesson: deleting a secret in a new commit isn't enough, because it stays in the history. In a team setting I would also use secret scanning in CI (for example GitHub secret scanning or gitleaks) and a secrets manager.
 
+### Further improvements for production
+- HTTPS/TLS for all API traffic
+- Authentication and authorisation for the request and cancel endpoints
+- Input validation to prevent NoSQL injection
+- Per-user rate limiting to prevent abuse
 
-**REFERNCES:**
-1. **Stack Overflow Blog.** (2021). Best Practices for Authentication and Authorization for REST APIs. Available at: https://stackoverflow.blog/2021/10/06/best-practices-for-authentication-and-authorization-for-rest-apis/
+---
 
-2. StackHawk. REST API Security Best Practices. Available at: https://www.stackhawk.com/blog/rest-api-security-best-practices/
+## References
+1. Stack Overflow Blog (2021). *Best Practices for Authentication and Authorization for REST APIs.* https://stackoverflow.blog/2021/10/06/best-practices-for-authentication-and-authorization-for-rest-apis/
+2. StackHawk. *REST API Security Best Practices.* https://www.stackhawk.com/blog/rest-api-security-best-practices/
+3. Svix. *RabbitMQ Docker Setup Guide.* https://www.svix.com/resources/guides/rabbitmq-docker-setup-guide/
+4. Businessmap. *What is a Bottleneck in Lean Management.* https://businessmap.io/lean-management/pull/what-is-bottleneck
+5. Aalborg University (2014). *Performance Testing of Microservices.* https://projekter.aau.dk/projekter/files/77024192/Thesis_Final.pdf
 
-3. Svix. RabbitMQ Docker Setup Guide. Available at: https://www.svix.com/resources/guides/rabbitmq-docker-setup-guide/
+---
 
-4. Businessmap. What is a Bottleneck in Lean Management. Available at: https://businessmap.io/lean-management/pull/what-is-bottleneck
-
-5. Aalborg University. (2014). Performance Testing of Microservices. Available at: https://projekter.aau.dk/projekter/files/77024192/Thesis_Final.pdf
-
-
+**Charlotte Cuff**, BSc Mathematics and Computer Science (2:1), Nottingham Trent University · [Portfolio](https://charlottecuff.github.io)
